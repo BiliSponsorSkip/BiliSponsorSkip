@@ -1,0 +1,73 @@
+/* BiliSponsorSkip injected styles */
+
+/* Progress-bar range overlay */
+.bss-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.bss-overlay-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  border-radius: 2px;
+  opacity: 0.55;
+}
+
+/* Pre-skip / undo toast */
+.bss-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(24, 25, 28, 0.92);
+  color: #fff;
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.bss-toast .bss-skip-count {
+  color: #00d400;
+  font-weight: 700;
+  padding: 0 2px;
+}
+
+.bss-toast button {
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.bss-toast button.bss-skip {
+  background: #00d400;
+  color: #001b00;
+  font-weight: 600;
+}
+
+.bss-toast button.bss-dismiss {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.bss-toast button.bss-undo {
+  background: #00a1d6;
+  color: #fff;
+  font-weight: 600;
+}

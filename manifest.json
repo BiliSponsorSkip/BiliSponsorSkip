@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "BiliSponsorSkip · 弹幕空降识别",
+  "version": "0.1.0",
+  "description": "识别B站弹幕中以隐晦方式出现的时间戳，找出空降配对，在播放器进度条展示范围并提供跳过前提示与“不跳过本次”。",
+  "minimum_chrome_version": "110",
+  "permissions": ["storage"],
+  "host_permissions": ["https://*.bilibili.com/*"],
+  "action": { "default_title": "BiliSponsorSkip" },
+  "content_scripts": [
+    {
+      "matches": ["https://*.bilibili.com/*"],
+      "exclude_matches": ["https://live.bilibili.com/*"],
+      "run_at": "document_idle",
+      "all_frames": false,
+      "js": ["dist/content.js"],
+      "css": ["dist/content.css"]
+    }
+  ]
+}

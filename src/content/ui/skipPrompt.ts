@@ -179,7 +179,7 @@ export class SkipController {
       text.append(count, ' 秒后跳过');
     } else {
       text.append('检测到疑似空降 ');
-      text.append(strong, '（弹幕较少，仅提示）');
+      text.append(strong, '（决策证据较少，仅提示）');
     }
 
     const skipBtn = document.createElement('button');
@@ -211,7 +211,7 @@ export class SkipController {
     el.className = 'bss-toast';
 
     const label = document.createElement('span');
-    label.textContent = '已空降 · ';
+    label.textContent = `已从 ${fmt(from)} 空降 · `;
 
     const btn = document.createElement('button');
     btn.className = 'bss-undo';

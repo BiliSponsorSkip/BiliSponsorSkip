@@ -42,4 +42,15 @@ describe('extractTimestamps', () => {
     // the second pair 80 is > 59 so no candidate is produced from it.
     expect(secondsOf('1080')).not.toContain(680);
   });
+
+  it('does not treat a bare 2-digit number as a timestamp (30度 / 17分钟)', () => {
+    expect(secondsOf('30度大区')).toEqual([]);
+    expect(secondsOf('17分钟前')).toEqual([]);
+    expect(secondsOf('30')).toEqual([]);
+  });
+
+  it('still parses two digit groups separated by characters (1分7)', () => {
+    expect(secondsOf('1分7')).toContain(67); // 01:07
+    expect(secondsOf('1分7秒')).toContain(67);
+  });
 });

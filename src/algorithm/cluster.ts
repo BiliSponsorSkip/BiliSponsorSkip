@@ -160,23 +160,37 @@ export function computePairs(danmaku: Danmaku[], opts: ClusterOptions): Pair[] {
       ...(m.welcome ? { welcome: true } : {}),
     }));
 
+    // Several cluster-2 position groups can point at the same anchor. To avoid
+    // redundant overlapping jumps (e.g. 0s→3:46 and 3:00→3:46 for one anchor),
+    // keep only the group with the shortest duration — i.e. the closest
+    // pre-announcement to the anchor.
+    let chosen: C2Member[] | null = null;
+    let chosenDuration = Number.POSITIVE_INFINITY;
     for (const g of groups) {
       const from = median(g.map((x) => x.parsed.dm.pos));
       if (from >= anchorPos - tol) continue; // skip degenerate / non-forward
-      const cluster2Evidence: PairMember[] = g.map((x) => ({
-        text: x.parsed.dm.text,
-        pos: round1(x.parsed.dm.pos),
-        matched: round1(x.matched),
-      }));
-      pairs.push({
-        from: round1(from),
-        to: round1(anchorPos),
-        anchorPos: round1(anchorPos),
-        cluster2Positions: g.map((x) => round1(x.parsed.dm.pos)),
-        viaWelcome,
-        evidence: { anchor: anchorEvidence, cluster2: cluster2Evidence },
-      });
+      const duration = anchorPos - from; // shorter = closer pre-announcement
+      if (duration < chosenDuration) {
+        chosen = g;
+        chosenDuration = duration;
+      }
     }
+    if (!chosen) continue; // no valid (forward) cluster-2 group
+
+    const from = median(chosen.map((x) => x.parsed.dm.pos));
+    const cluster2Evidence: PairMember[] = chosen.map((x) => ({
+      text: x.parsed.dm.text,
+      pos: round1(x.parsed.dm.pos),
+      matched: round1(x.matched),
+    }));
+    pairs.push({
+      from: round1(from),
+      to: round1(anchorPos),
+      anchorPos: round1(anchorPos),
+      cluster2Positions: chosen.map((x) => round1(x.parsed.dm.pos)),
+      viaWelcome,
+      evidence: { anchor: anchorEvidence, cluster2: cluster2Evidence },
+    });
   }
 
   // Dedupe near-identical pairs, then sort by `from`.

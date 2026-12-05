@@ -1,10 +1,15 @@
 /**
  * Obscure timestamp extraction from danmaku text.
  *
- * Requirement recap: recognise 2-4 digit runs that plausibly encode "mm:ss",
- * allowing 1-2 non-digit characters inserted between the two digit groups
- * (e.g. 0123 / 01:23 / 1:23 / 1分23 / 123), plus obscure word variants such as
- * 4月3, 403工程, 400高速, G402列车, 346航班.
+ * Requirement recap: recognise timestamps encoded as either
+ *   - a 3-4 digit run (123 -> 1:23, 0123 -> 01:23, 403 -> 4:03, 346 -> 3:46), or
+ *   - two 1-2 digit groups separated by 1-2 non-digit chars (1:23, 1分23,
+ *     4月3, 1分7),
+ * plus obscure word variants such as 403工程, 400高速, G402列车, 346航班.
+ *
+ * A *bare* 2-digit number ("30", "17") is deliberately NOT treated as a time on
+ * its own: it is far more often ordinary text ("30度", "17分钟"). Two parts must
+ * have a separator between them to count.
  *
  * The extractor is intentionally permissive about which strings *look* like a
  * time, but disambiguates using each danmaku's real timeline position later, so
@@ -117,21 +122,19 @@ export function extractTimestamps(input: string): TimestampCandidate[] {
       if (after === '年' || after === '月' || after === '日') continue;
     }
 
-    if (len === 2) {
-      // Ambiguous 2-digit: treat as seconds (0:SS). (MM:00 would create noise.)
-      const v = parseInt(r.value, 10);
-      if (v <= 59) push(v, r.value);
-    } else if (len === 3) {
+    if (len === 3) {
       // A BC -> A minutes, BC seconds  (e.g. 403 -> 4:03, 346 -> 3:46)
       const min = parseInt(r.value.slice(0, 1), 10);
       const sec = parseInt(r.value.slice(1), 10);
       if (sec <= 59) push(min * 60 + sec, r.value);
-    } else {
+    } else if (len === 4) {
       // AB CD -> AB minutes, CD seconds (e.g. 0123 -> 01:23)
       const min = parseInt(r.value.slice(0, 2), 10);
       const sec = parseInt(r.value.slice(2), 10);
       if (sec <= 59) push(min * 60 + sec, r.value);
     }
+    // A bare 2-digit run (len === 2) is intentionally ignored: "30"/"17" are
+    // usually plain text ("30度"/"17分钟"), not times. See the header note.
   }
 
   return candidates;

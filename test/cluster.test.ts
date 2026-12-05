@@ -97,4 +97,16 @@ describe('computePairs', () => {
       welcome: true,
     });
   });
+
+  it('keeps only the shortest-duration cluster-2 group per anchor', () => {
+    // One anchor at ~240s; three separated pre-announcements at 0 / 100 / 196s
+    // all mention 04:03. Only the closest (196s, shortest span) should remain.
+    const pairs = computePairs(
+      [dm('04:03', 240), dm('04:03', 0), dm('04:03', 100), dm('04:03', 196)],
+      opts,
+    );
+    expect(pairs).toHaveLength(1);
+    expect(Math.round(pairs[0].from)).toBe(196);
+    expect(Math.round(pairs[0].to)).toBe(240);
+  });
 });

@@ -74,4 +74,27 @@ describe('computePairs', () => {
     expect(Math.round(ctx[0].from)).toBe(40);
     expect(Math.round(ctx[0].to)).toBe(83);
   });
+
+  it('records the deciding danmaku as evidence for each pair', () => {
+    const pairs = computePairs([dm('04:03', 240), dm('跳转04:03', 196)], opts);
+    expect(pairs).toHaveLength(1);
+    const ev = pairs[0].evidence;
+    // cluster-1 anchor danmaku
+    expect(ev.anchor).toHaveLength(1);
+    expect(ev.anchor[0]).toMatchObject({ text: '04:03', pos: 240, matched: 243 });
+    expect(ev.anchor[0].welcome).toBeUndefined();
+    // cluster-2 pre-announcement danmaku
+    expect(ev.cluster2).toHaveLength(1);
+    expect(ev.cluster2[0]).toMatchObject({ text: '跳转04:03', pos: 196, matched: 243 });
+  });
+
+  it('marks an exact "欢迎回来" anchor in evidence', () => {
+    const pairs = computePairs([dm('欢迎回来', 243), dm('04:03', 196)], opts);
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0].evidence.anchor[0]).toMatchObject({
+      text: '欢迎回来',
+      pos: 243,
+      welcome: true,
+    });
+  });
 });

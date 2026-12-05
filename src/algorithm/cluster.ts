@@ -15,7 +15,7 @@
  */
 
 import { extractTimestamps, normalizeText } from './timestamp';
-import type { Danmaku, Pair } from '../types';
+import type { Danmaku, Pair, PairMember } from '../types';
 
 export interface ClusterOptions {
   tolerance: number;
@@ -81,18 +81,25 @@ export function computePairs(danmaku: Danmaku[], opts: ClusterOptions): Pair[] {
   interface Contribution {
     pos: number;
     member: Parsed;
+    /** The timestamp used for the self-match (== pos for a welcome anchor). */
+    matched: number;
+    welcome: boolean;
   }
   const contributions: Contribution[] = [];
   for (const p of parsed) {
     if (p.welcome) {
-      contributions.push({ pos: p.dm.pos, member: p });
+      contributions.push({ pos: p.dm.pos, member: p, matched: p.dm.pos, welcome: true });
       continue;
     }
+    // Use the closest self-matching candidate, so logs show the deciding value.
+    let best: number | undefined;
     for (const t of p.cands) {
       if (Math.abs(p.dm.pos - t) <= tol) {
-        contributions.push({ pos: p.dm.pos, member: p });
-        break; // one contribution per danmaku is enough
+        if (best === undefined || Math.abs(p.dm.pos - t) < Math.abs(p.dm.pos - best)) best = t;
       }
+    }
+    if (best !== undefined) {
+      contributions.push({ pos: p.dm.pos, member: p, matched: best, welcome: false });
     }
   }
 
@@ -115,37 +122,59 @@ export function computePairs(danmaku: Danmaku[], opts: ClusterOptions): Pair[] {
     const anchorPos = anchor.pos;
     const viaWelcome = anchor.members.some((x) => x.member.welcome);
 
-    const cluster2: Parsed[] = [];
+    interface C2Member {
+      parsed: Parsed;
+      /** The candidate closest to the anchor that this danmaku was matched on. */
+      matched: number;
+    }
+    const cluster2: C2Member[] = [];
     for (const p of parsed) {
       if (p.welcome) continue;
       if (p.dm.pos >= anchorPos - tol) continue; // must appear before the anchor
-      if (p.cands.some((t) => Math.abs(t - anchorPos) <= tol)) {
-        cluster2.push(p);
+      let best: number | undefined;
+      for (const t of p.cands) {
+        if (Math.abs(t - anchorPos) <= tol) {
+          if (best === undefined || Math.abs(t - anchorPos) < Math.abs(best - anchorPos)) best = t;
+        }
       }
+      if (best !== undefined) cluster2.push({ parsed: p, matched: best });
     }
     if (cluster2.length < minCluster2) continue;
 
     // Group cluster-2 members by their own position.
-    cluster2.sort((a, b) => a.dm.pos - b.dm.pos);
-    const groups: Parsed[][] = [];
+    cluster2.sort((a, b) => a.parsed.dm.pos - b.parsed.dm.pos);
+    const groups: C2Member[][] = [];
     for (const p of cluster2) {
       const g = groups[groups.length - 1];
-      if (g && Math.abs(p.dm.pos - g[g.length - 1].dm.pos) <= tol) {
+      if (g && Math.abs(p.parsed.dm.pos - g[g.length - 1].parsed.dm.pos) <= tol) {
         g.push(p);
       } else {
         groups.push([p]);
       }
     }
 
+    const anchorEvidence: PairMember[] = anchor.members.map((m) => ({
+      text: m.member.dm.text,
+      pos: round1(m.pos),
+      matched: round1(m.matched),
+      ...(m.welcome ? { welcome: true } : {}),
+    }));
+
     for (const g of groups) {
-      const from = median(g.map((x) => x.dm.pos));
+      const from = median(g.map((x) => x.parsed.dm.pos));
       if (from >= anchorPos - tol) continue; // skip degenerate / non-forward
+      const cluster2Evidence: PairMember[] = g.map((x) => ({
+        text: x.parsed.dm.text,
+        pos: round1(x.parsed.dm.pos),
+        matched: round1(x.matched),
+      }));
       pairs.push({
         from: round1(from),
         to: round1(anchorPos),
         anchorPos: round1(anchorPos),
-        cluster2Positions: g.map((x) => round1(x.dm.pos)),
+        cluster2Positions: g.map((x) => round1(x.parsed.dm.pos)),
         viaWelcome,
+        evidence: { anchor: anchorEvidence, cluster2: cluster2Evidence },
       });
     }
   }

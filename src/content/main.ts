@@ -46,6 +46,44 @@ function pickDuration(video: HTMLVideoElement, idsDur?: number): number {
   return idsDur && idsDur > 0 ? idsDur : 0;
 }
 
+function fmtClock(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/** Log the danmaku that decided each pair, so false positives can be troubleshot. */
+function logPairDecisions(key: string, list: Pair[]): void {
+  console.info(`[BiliSponsorSkip] ${list.length} 空降配对 @ ${key}`);
+  list.forEach((p, i) => {
+    const title =
+      `#${i + 1} 空降 ${fmtClock(p.from)} → ${fmtClock(p.to)}` +
+      ` (from ${p.from}s → to ${p.to}s${p.viaWelcome ? '，含"欢迎回来"锚点' : ''})`;
+    if (typeof console.groupCollapsed === 'function') {
+      console.groupCollapsed(`[BiliSponsorSkip] ${title}`);
+      logPairMembers(p);
+      console.groupEnd();
+    } else {
+      console.log(`[BiliSponsorSkip] ${title}`);
+      logPairMembers(p);
+    }
+  });
+}
+
+function logPairMembers(p: Pair): void {
+  console.log('  锚点 cluster1（确认该时间点）:');
+  for (const e of p.evidence.anchor) {
+    console.log(
+      `    [${e.pos}s] ${JSON.stringify(e.text)}` +
+        (e.welcome ? '  ← "欢迎回来"锚点（以自身位置为准）' : `  → 命中 ${e.matched}s`),
+    );
+  }
+  console.log('  预告 cluster2（更早提到该时间点）:');
+  for (const e of p.evidence.cluster2) {
+    console.log(`    [${e.pos}s] ${JSON.stringify(e.text)}  → 命中 ${e.matched}s`);
+  }
+}
+
 function teardown(): void {
   progress?.destroy();
   progress = null;
@@ -154,7 +192,7 @@ async function runForVideo(): Promise<void> {
       pairsDur = dur;
       progress?.setPairs(pairs);
       skip?.setPairs(pairs);
-      console.info(`[BiliSponsorSkip] ${pairs.length} 空降配对 @ ${key}`, pairs);
+      logPairDecisions(key, pairs);
     }
   } catch (err) {
     console.warn('[BiliSponsorSkip] runForVideo error', err);

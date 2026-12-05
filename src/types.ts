@@ -14,6 +14,18 @@ export interface Danmaku {
   pos: number;
 }
 
+/** A single danmaku that took part in a pairing decision (for troubleshooting). */
+export interface PairMember {
+  /** The danmaku text (raw). */
+  text: string;
+  /** The danmaku's own timeline position, in seconds. */
+  pos: number;
+  /** The timestamp (seconds) this danmaku was interpreted as for the match. */
+  matched: number;
+  /** True only for a cluster-1 anchor formed by an exact "欢迎回来". */
+  welcome?: boolean;
+}
+
 /**
  * A recognised "skyjump" pair.
  * `from` = cluster-2 position (where the pre-announcement danmaku appears).
@@ -28,4 +40,13 @@ export interface Pair {
   cluster2Positions: number[];
   /** Whether the anchor was (at least partly) established by a "欢迎回来" danmaku. */
   viaWelcome: boolean;
+  /**
+   * The danmaku that justified this pair, so the decision can be logged and
+   * troubleshot: `anchor` are the cluster-1 confirmations, `cluster2` are the
+   * earlier pre-announcements grouped into this jump source.
+   */
+  evidence: {
+    anchor: PairMember[];
+    cluster2: PairMember[];
+  };
 }

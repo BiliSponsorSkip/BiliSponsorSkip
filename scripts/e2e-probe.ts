@@ -68,6 +68,15 @@ async function main(): Promise<void> {
       console.log(
         `  PAIR  from ${p.from.toFixed(1)}s -> to ${p.to.toFixed(1)}s  (viaWelcome=${p.viaWelcome})`,
       );
+      for (const e of p.evidence.anchor) {
+        console.log(
+          `     anchor   [${e.pos}s] "${e.text}"` +
+            (e.welcome ? '  (欢迎回来锚点)' : `  -> ${e.matched}s`),
+        );
+      }
+      for (const e of p.evidence.cluster2) {
+        console.log(`     cluster2 [${e.pos}s] "${e.text}"  -> ${e.matched}s`);
+      }
     }
   }
 

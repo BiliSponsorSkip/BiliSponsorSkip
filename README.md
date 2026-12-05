@@ -56,7 +56,7 @@ npm run build        # 产出 dist/content.js + dist/content.css
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # vitest run（15 个用例：时间戳提取 / 聚类 / protobuf 解码）
+npm test             # vitest run（17 个用例：时间戳提取 / 聚类 / protobuf 解码）
 npm run watch        # esbuild 监听重建
 ```
 
@@ -66,6 +66,24 @@ npm run watch        # esbuild 监听重建
 npx esbuild scripts/e2e-probe.ts --bundle --platform=node --format=esm --outfile=dist/e2e-probe.mjs
 node dist/e2e-probe.mjs
 ```
+
+## 调试日志（排障）
+
+每次算出配对后，内容脚本会在 DevTools 控制台（F12 → Console）为**每个配对**输出一段可展开的分组，
+列出「决策弹幕」——即真正促成该配对的两类弹幕原文、各自的出现位置，以及它被解读成的时间点：
+
+```
+[BiliSponsorSkip] 1 空降配对 @ BV1xxxx+12345
+[BiliSponsorSkip] #1 空降 00:23 → 03:24 (from 23.9s → to 204.2s)
+  锚点 cluster1（确认该时间点）:
+    [204.2s] "已严肃完成今日325大学习"  → 命中 205s
+  预告 cluster2（更早提到该时间点）:
+    [23.9s] "跳转03:25"  → 命中 205s
+```
+
+- **锚点 cluster1**：位置≈其提到的时间戳的弹幕；若是「欢迎回来」会标注为锚点并以自身位置为准。
+- **预告 cluster2**：更早出现、提到与锚点相近时间的弹幕。
+- 若怀疑误报，看这两组弹幕即可判断是哪条触发了配对。
 
 ## 可调参数（`src/config.ts`）
 

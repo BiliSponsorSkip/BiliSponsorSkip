@@ -1,0 +1,45 @@
+import { describe, it, expect } from 'vitest';
+import { extractTimestamps } from '../src/algorithm/timestamp';
+
+function secondsOf(text: string): number[] {
+  return extractTimestamps(text)
+    .map((c) => c.seconds)
+    .sort((a, b) => a - b);
+}
+
+describe('extractTimestamps', () => {
+  it('parses the canonical explicit forms to 83s (01:23)', () => {
+    for (const s of ['0123', '01:23', '1:23', '1分23', '123']) {
+      expect(secondsOf(s), s).toContain(83);
+    }
+  });
+
+  it('parses the obscure word variants', () => {
+    expect(secondsOf('4月3')).toContain(243); // 04:03
+    expect(secondsOf('403工程')).toContain(243); // 04:03
+    expect(secondsOf('400高速')).toContain(240); // 04:00
+    expect(secondsOf('G402列车')).toContain(242); // 04:02
+    expect(secondsOf('346航班')).toContain(226); // 03:46
+  });
+
+  it('normalises full-width digits and colon', () => {
+    expect(secondsOf('０１：２３')).toContain(83);
+  });
+
+  it('does not treat a calendar year as mm:ss', () => {
+    expect(secondsOf('2024年')).not.toContain(1224); // 20:24
+  });
+
+  it('ignores spam runs of a single repeated digit (111, 1111, 222)', () => {
+    // 111 -> 1:11 = 71s must NOT be produced; same for 1111 -> 11:11.
+    expect(secondsOf('111')).not.toContain(71);
+    expect(secondsOf('1111')).not.toContain(671);
+    expect(secondsOf('222')).toEqual([]);
+  });
+
+  it('ignores implausible seconds (>59)', () => {
+    // 1080 -> "10:80" is invalid, so 10*60+80 must not appear; and as 4 digits
+    // the second pair 80 is > 59 so no candidate is produced from it.
+    expect(secondsOf('1080')).not.toContain(680);
+  });
+});

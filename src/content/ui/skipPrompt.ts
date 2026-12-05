@@ -7,7 +7,7 @@
  *    countdown tied to video time; at `from` it auto-seeks to `to`.
  *  - "立即跳过" seeks immediately; "不跳过本次" dismisses that pair for the
  *    session (no auto-jump) and closes the toast.
- *  - After an auto-jump, an "撤销，回到原处" banner appears briefly.
+ *  - After an auto-jump, an "回到原处" banner appears briefly.
  */
 
 import { CONFIG } from '../../config';
@@ -190,7 +190,7 @@ export class SkipController {
 
     const btn = document.createElement('button');
     btn.className = 'bss-undo';
-    btn.textContent = '撤销，回到原处';
+    btn.textContent = '回到原处';
     btn.addEventListener('click', () => {
       this.seek(from);
       this.hideUnskip();

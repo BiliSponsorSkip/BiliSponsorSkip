@@ -14,7 +14,7 @@ export const CONFIG = {
    */
   excludeBareNumber: true,
   /** Pre-skip countdown lead time (seconds) before the cluster-2 position. */
-  skipLeadSeconds: 3,
+  skipLeadSeconds: 5,
   /** How long the "undo" banner stays after an auto-jump (ms). */
   unskipGraceMs: 6000,
   /** Danmaku cache TTL (ms). */

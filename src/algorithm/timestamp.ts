@@ -90,6 +90,9 @@ export function extractTimestamps(input: string): TimestampCandidate[] {
     const gapLen = [...gap].length;
     if (gapLen < 1 || gapLen > 2) continue;
     if (/[\r\n]/.test(gap)) continue;
+    // A slash is NOT a mm:ss separator: "1/1", "2/1" are track counters / dates,
+    // not "1:01". (Dot is kept so "4.03" still parses.)
+    if (/[/\\]/.test(gap)) continue;
     const al = a.value.length;
     const bl = b.value.length;
     if (al < 1 || al > 2) continue;
@@ -115,6 +118,17 @@ export function extractTimestamps(input: string): TimestampCandidate[] {
     // Skip spam runs made of a single repeated digit (111, 1111, 222, ...):
     // far more often "hype" spam than a real mm:ss, and a common false-anchor source.
     if (len >= 3 && /^(\d)\1+$/.test(r.value)) continue;
+
+    // Skip product / model numbers embedded between letters on BOTH sides
+    // (CR200J, CR220J): a 3-4 digit run whose immediate neighbours are both
+    // ASCII letters is a model code, not a time. Chinese-context variants
+    // (G402列车, 403工程, 346航班) and hyphenated ones (A340-600) are unaffected
+    // because at least one neighbour is not a letter.
+    if (len >= 3) {
+      const beforeChar = text.slice(r.start - 1, r.start);
+      const afterChar = text.slice(r.end, r.end + 1);
+      if (/[A-Za-z]/.test(beforeChar) && /[A-Za-z]/.test(afterChar)) continue;
+    }
 
     // Skip obvious calendar years like "2024年".
     if (len === 4 && /^(19|20)\d{2}$/.test(r.value)) {

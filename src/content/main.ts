@@ -56,9 +56,12 @@ function fmtClock(seconds: number): string {
 function logPairDecisions(key: string, list: Pair[]): void {
   console.info(`[BiliSponsorSkip] ${list.length} 空降配对 @ ${key}`);
   list.forEach((p, i) => {
+    const autoSkip = p.memberCount > CONFIG.autoSkipMemberThreshold;
     const title =
       `#${i + 1} 空降 ${fmtClock(p.from)} → ${fmtClock(p.to)}` +
-      ` (from ${p.from}s → to ${p.to}s${p.viaWelcome ? '，含"欢迎回来"锚点' : ''})`;
+      ` (from ${p.from}s → to ${p.to}s，成员 ${p.memberCount}，` +
+      `${autoSkip ? '自动跳过' : '仅手动'}` +
+      `${p.viaWelcome ? '，含"欢迎回来"锚点' : ''})`;
     if (typeof console.groupCollapsed === 'function') {
       console.groupCollapsed(`[BiliSponsorSkip] ${title}`);
       logPairMembers(p);

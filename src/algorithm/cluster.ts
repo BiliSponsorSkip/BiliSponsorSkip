@@ -203,6 +203,7 @@ export function computePairs(danmaku: Danmaku[], opts: ClusterOptions): Pair[] {
       anchorPos: round1(anchorPos),
       cluster2Positions: chosen.map((x) => round1(x.parsed.dm.pos)),
       viaWelcome,
+      memberCount: anchor.members.length + chosen.length,
       evidence: { anchor: anchorEvidence, cluster2: cluster2Evidence },
     });
   }

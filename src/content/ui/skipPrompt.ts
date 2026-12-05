@@ -5,6 +5,9 @@
  * Behaviour (per the approved plan):
  *  - When playback reaches [from - lead, from) of a pair, show a toast with a
  *    countdown tied to video time; at `from` it auto-seeks to `to`.
+ *  - CONFIDENCE GATE: only pairs with enough corroborating danmaku
+ *    (memberCount > CONFIG.autoSkipMemberThreshold) auto-jump. Sparse pairs show
+ *    a "仅提示" toast with a manual "立即跳过" button and never auto-seek.
  *  - "立即跳过" seeks immediately; "不跳过本次" dismisses that pair for the
  *    session (no auto-jump) and closes the toast.
  *  - After an auto-jump, an "回到原处" banner appears briefly.
@@ -71,12 +74,23 @@ export class SkipController {
 
     if (this.activeIndex >= 0) {
       const p = this.pairs[this.activeIndex];
-      if (t > p.to + 0.5 || t < p.from - this.lead - 1) {
-        this.cancelActive();
-        return;
+      const lower = p.from - this.lead - 1;
+      if (this.shouldAutoSkip(p)) {
+        // Auto pair: count down, then auto-seek at `from`.
+        if (t > p.to + 0.5 || t < lower) {
+          this.cancelActive();
+          return;
+        }
+        this.updateCountdown(p.from - t);
+        if (t >= p.from - 0.05) this.doSkip();
+      } else {
+        // Manual pair: prompt only, never auto-seek. Hide shortly after `from`
+        // (or if the playhead leaves the window) so the toast does not linger.
+        if (t > p.from + this.lead || t < lower) {
+          this.done.add(this.activeIndex);
+          this.cancelActive();
+        }
       }
-      this.updateCountdown(p.from - t);
-      if (t >= p.from - 0.05) this.doSkip();
       return;
     }
 
@@ -94,11 +108,16 @@ export class SkipController {
     }
   }
 
+  /** Auto-skip only confident pairs (enough corroborating danmaku). */
+  private shouldAutoSkip(p: Pair): boolean {
+    return p.memberCount > CONFIG.autoSkipMemberThreshold;
+  }
+
   private startCountdown(i: number): void {
     this.activeIndex = i;
     const p = this.pairs[i];
-    this.showToast(p, i);
-    this.updateCountdown(p.from - this.video.currentTime);
+    this.showToast(p, i, this.shouldAutoSkip(p));
+    if (this.shouldAutoSkip(p)) this.updateCountdown(p.from - this.video.currentTime);
   }
 
   private updateCountdown(remain: number): void {
@@ -142,20 +161,26 @@ export class SkipController {
     return area ?? document.body;
   }
 
-  private showToast(p: Pair, i: number): void {
+  private showToast(p: Pair, i: number, auto: boolean): void {
     this.removeToast();
     const el = document.createElement('div');
     el.className = 'bss-toast';
 
     const text = document.createElement('span');
-    text.append('检测到空降 ');
     const strong = document.createElement('b');
     strong.textContent = `${fmt(p.from)} → ${fmt(p.to)}`;
-    text.append(strong, '，');
-    const count = document.createElement('span');
-    count.className = 'bss-skip-count';
-    count.textContent = '3';
-    text.append(count, ' 秒后跳过');
+
+    if (auto) {
+      text.append('检测到空降 ');
+      text.append(strong, '，');
+      const count = document.createElement('span');
+      count.className = 'bss-skip-count';
+      count.textContent = String(this.lead);
+      text.append(count, ' 秒后跳过');
+    } else {
+      text.append('检测到疑似空降 ');
+      text.append(strong, '（弹幕较少，仅提示）');
+    }
 
     const skipBtn = document.createElement('button');
     skipBtn.className = 'bss-skip';
@@ -164,7 +189,7 @@ export class SkipController {
 
     const dismissBtn = document.createElement('button');
     dismissBtn.className = 'bss-dismiss';
-    dismissBtn.textContent = '不跳过本次';
+    dismissBtn.textContent = auto ? '不跳过本次' : '知道了';
     dismissBtn.addEventListener('click', () => {
       this.dismissed.add(i);
       this.cancelActive();

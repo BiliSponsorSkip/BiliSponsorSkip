@@ -53,4 +53,23 @@ describe('extractTimestamps', () => {
     expect(secondsOf('1分7')).toContain(67); // 01:07
     expect(secondsOf('1分7秒')).toContain(67);
   });
+
+  it('does not treat slash-separated numbers as mm:ss (1/1, 2/1 counters)', () => {
+    expect(secondsOf('小黄鸡の小曲（1/1）')).toEqual([]);
+    expect(secondsOf('CR220J（2/1）')).toEqual([]);
+    expect(secondsOf('1/1')).toEqual([]);
+    expect(secondsOf('2/1')).toEqual([]);
+  });
+
+  it('does not treat product/model numbers as times (CR200J, CR220J)', () => {
+    expect(secondsOf('CR200J')).toEqual([]); // would otherwise be 2:00 = 120
+    expect(secondsOf('CR220J')).toEqual([]); // would otherwise be 3:40 = 220
+    expect(secondsOf('《CR200J》')).toEqual([]);
+  });
+
+  it('keeps Chinese-context variants and hyphenated models parseable', () => {
+    expect(secondsOf('G402列车')).toContain(242); // 04:02
+    expect(secondsOf('403工程')).toContain(243); // 04:03
+    expect(secondsOf('空客A340-600客机')).toContain(220); // 3:40 (A…- flanks)
+  });
 });

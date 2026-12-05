@@ -15,6 +15,12 @@ export const CONFIG = {
   excludeBareNumber: true,
   /** Pre-skip countdown lead time (seconds) before the cluster-2 position. */
   skipLeadSeconds: 5,
+  /**
+   * Auto-skip confidence gate: a pair auto-jumps only when its total danmaku
+   * (cluster-1 + cluster-2 members) is strictly GREATER than this value.
+   * Sparse pairs (<= threshold) only show a prompt for manual skip.
+   */
+  autoSkipMemberThreshold: 8,
   /** How long the "undo" banner stays after an auto-jump (ms). */
   unskipGraceMs: 6000,
   /** Danmaku cache TTL (ms). */

@@ -141,4 +141,26 @@ describe('computePairs', () => {
     expect(Math.round(pairs[0].to)).toBe(238);
     expect(Math.round(pairs[0].from)).toBe(205);
   });
+
+  it('reports memberCount as cluster-1 + chosen cluster-2 member totals', () => {
+    // 3 anchor confirmations of 04:03 (240/242/243) + 2 pre-announcements (195/197).
+    const pairs = computePairs(
+      [
+        dm('04:03', 240),
+        dm('04:03', 242),
+        dm('04:03', 243),
+        dm('04:03', 195),
+        dm('04:03', 197),
+      ],
+      opts,
+    );
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0].memberCount).toBe(5);
+  });
+
+  it('reports a small memberCount for a sparse single/single pair', () => {
+    const pairs = computePairs([dm('04:03', 240), dm('04:03', 196)], opts);
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0].memberCount).toBe(2);
+  });
 });

@@ -41,6 +41,12 @@ export interface Pair {
   /** Whether the anchor was (at least partly) established by a "欢迎回来" danmaku. */
   viaWelcome: boolean;
   /**
+   * Total number of danmaku that formed this pair (cluster-1 anchor members +
+   * the chosen cluster-2 group members). Used to gate auto-skip: only pairs
+   * with enough corroborating danmaku auto-jump; sparse ones are manual-only.
+   */
+  memberCount: number;
+  /**
    * The danmaku that justified this pair, so the decision can be logged and
    * troubleshot: `anchor` are the cluster-1 confirmations, `cluster2` are the
    * earlier pre-announcements grouped into this jump source.

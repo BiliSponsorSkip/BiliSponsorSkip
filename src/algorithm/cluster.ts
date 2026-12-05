@@ -6,12 +6,13 @@
  *      (a) it mentions a timestamp t with |pos - t| <= TOL, OR
  *      (b) its trimmed text === welcomeText ("欢迎回来"); then its own position
  *          is taken as the identified timestamp.
- *    Nearby cluster-1 contributions merge into one anchor at a median position.
+ *    Nearby cluster-1 contributions merge into one anchor; the anchor's
+ *    coordinate is the EARLIEST position among its members (first confirmation).
  *  - Cluster 2 (pre-announcement): a danmaku that mentions a timestamp t near an
  *    anchor (|t - anchor| <= TOL) but appears BEFORE the anchor
- *    (pos < anchor - TOL). Cluster-2 members are grouped by position; each group
- *    yields one jump source.
- *  - Pair = { from: cluster2 position, to: anchor position }.
+ *    (pos < anchor - TOL). Cluster-2 members are grouped by position; a group's
+ *    coordinate is the LATEST position among its members (last pre-announcement).
+ *  - Pair = { from: cluster2 coordinate (latest), to: anchor coordinate (earliest) }.
  */
 
 import { extractTimestamps, normalizeText } from './timestamp';
@@ -38,6 +39,16 @@ function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** Smallest value (earliest appearance). Non-empty input guaranteed by caller. */
+function earliestPos(values: number[]): number {
+  return values.reduce((a, b) => Math.min(a, b), Number.POSITIVE_INFINITY);
+}
+
+/** Largest value (latest appearance). Non-empty input guaranteed by caller. */
+function latestPos(values: number[]): number {
+  return values.reduce((a, b) => Math.max(a, b), Number.NEGATIVE_INFINITY);
 }
 
 function round1(n: number): number {
@@ -119,7 +130,8 @@ export function computePairs(danmaku: Danmaku[], opts: ClusterOptions): Pair[] {
   const pairs: Pair[] = [];
   for (const anchor of anchorGroups) {
     if (anchor.members.length < minCluster1) continue;
-    const anchorPos = anchor.pos;
+    // Cluster-1 coordinate = earliest member position (first confirmation).
+    const anchorPos = earliestPos(anchor.members.map((m) => m.pos));
     const viaWelcome = anchor.members.some((x) => x.member.welcome);
 
     interface C2Member {
@@ -167,7 +179,8 @@ export function computePairs(danmaku: Danmaku[], opts: ClusterOptions): Pair[] {
     let chosen: C2Member[] | null = null;
     let chosenDuration = Number.POSITIVE_INFINITY;
     for (const g of groups) {
-      const from = median(g.map((x) => x.parsed.dm.pos));
+      // Cluster-2 coordinate = latest member position (last pre-announcement).
+      const from = latestPos(g.map((x) => x.parsed.dm.pos));
       if (from >= anchorPos - tol) continue; // skip degenerate / non-forward
       const duration = anchorPos - from; // shorter = closer pre-announcement
       if (duration < chosenDuration) {
@@ -177,7 +190,8 @@ export function computePairs(danmaku: Danmaku[], opts: ClusterOptions): Pair[] {
     }
     if (!chosen) continue; // no valid (forward) cluster-2 group
 
-    const from = median(chosen.map((x) => x.parsed.dm.pos));
+    // Cluster-2 coordinate = latest member position (last pre-announcement).
+    const from = latestPos(chosen.map((x) => x.parsed.dm.pos));
     const cluster2Evidence: PairMember[] = chosen.map((x) => ({
       text: x.parsed.dm.text,
       pos: round1(x.parsed.dm.pos),

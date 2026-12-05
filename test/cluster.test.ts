@@ -109,4 +109,36 @@ describe('computePairs', () => {
     expect(Math.round(pairs[0].from)).toBe(196);
     expect(Math.round(pairs[0].to)).toBe(240);
   });
+
+  it('uses the earliest anchor danmaku position as the cluster-1 coordinate', () => {
+    // Two confirmations of 04:03 (243s) at 240 and 245 -> earliest = 240.
+    const pairs = computePairs(
+      [dm('04:03', 240), dm('04:03', 245), dm('04:03', 196)],
+      opts,
+    );
+    expect(pairs).toHaveLength(1);
+    expect(Math.round(pairs[0].to)).toBe(240);
+    expect(Math.round(pairs[0].from)).toBe(196);
+  });
+
+  it('uses the latest cluster-2 danmaku position as the from coordinate', () => {
+    // Single anchor 04:03 (243s) at 240; pre-announcements at 190 and 200.
+    const pairs = computePairs(
+      [dm('04:03', 240), dm('04:03', 190), dm('04:03', 200)],
+      opts,
+    );
+    expect(pairs).toHaveLength(1);
+    expect(Math.round(pairs[0].from)).toBe(200);
+    expect(Math.round(pairs[0].to)).toBe(240);
+  });
+
+  it('combines earliest cluster-1 with latest cluster-2 coordinates', () => {
+    const pairs = computePairs(
+      [dm('04:03', 238), dm('04:03', 245), dm('04:03', 195), dm('04:03', 205)],
+      opts,
+    );
+    expect(pairs).toHaveLength(1);
+    expect(Math.round(pairs[0].to)).toBe(238);
+    expect(Math.round(pairs[0].from)).toBe(205);
+  });
 });
